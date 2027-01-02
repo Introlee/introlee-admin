@@ -162,12 +162,21 @@ the browser never contacts a worker or Redis.
   in the URL. Off jobs are folded until opened or selected with the status filter.
 - Schedules describe UTC recurrence. Last, next and attempt timestamps use the
   viewer's timezone, with the exact UTC instant in the existing timestamp tooltip.
+  The schedule also shows its next local occurrence, including local date and
+  timezone. This avoids promising a fixed local hour across daylight saving changes.
+  The overview and details refresh every 30 seconds while the tab is visible.
+  Coming up retains known schedules when run history is missing and shows their
+  status alongside the predicted time. An unavailable service has no next time.
 - The seven states are OK, Failed, Late, Running, Off, Not running here and No data.
   Late/failed jobs appear first in Needs attention; late jobs also appear on
   `/runs/failures`. A missing optional schedule read does not hide run failures.
 - Counters and charts cover reporting jobs. Missing history remains unknown;
   partial totals are marked as lower bounds. Daily charts combine reported UTC
   buckets without filling unobserved days with successful zeroes.
+  Service bars omit services with no reporting history and mark partial totals.
+  A complete 24-hour total also needs a known recording start at least 24 hours
+  before the response. New history stays a lower bound; an unobserved zero is
+  shown as unknown. The page and job details show when recording began.
 - Open a job for its schedule, queue, last success, recent attempts, durations,
   numeric result counts and error codes. The average duration is explicitly over
   recent finished attempts, rather than an invented whole-history average.
@@ -177,6 +186,9 @@ the browser never contacts a worker or Redis.
 
 The frontend adds no dependencies, environment variables, session changes, write
 controls or direct service connections. Its pure-helper tests cover UTC schedule
-wording, next-ten ordering, combined filters, partial totals and daily coverage.
-The API client was generated from the isolated API's OpenAPI output using
-`pnpm exec openapi-typescript http://127.0.0.1:8103/openapi.json --alphabetize -o lib/api/schema.d.ts`.
+wording, local occurrence dates and daylight saving, next-ten ordering, combined
+filters, partial totals and daily coverage.
+Regenerate the API client from the isolated API's OpenAPI output using
+`INROAD_ADMIN_API_URL=http://127.0.0.1:8103 pnpm generate-api-client`.
+The checked-in generator output also uses `--alphabetize` to preserve its
+existing stable ordering. The generated file is never edited by hand.

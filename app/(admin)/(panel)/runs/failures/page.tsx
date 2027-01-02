@@ -13,7 +13,9 @@ import { Panel } from "@/components/ui/Panel";
 import { CellLink, Table, Td, Th, Tr } from "@/components/ui/Table";
 import { hrefWith } from "@/lib/hrefs";
 
-import { jobKey, scheduleWords } from "../jobs/_schedule";
+import { scheduledFailureJob } from "../jobs/_data";
+import { jobKey } from "../jobs/_schedule";
+import { ScheduleText } from "../jobs/_ScheduleText";
 
 const PATH = "/runs/failures";
 
@@ -75,7 +77,9 @@ export default async function FailuresPage({
                       </CellLink>
                     </Td>
                     <Td muted>{words(job.service.replace("inroad-", ""))}</Td>
-                    <Td>{scheduleWords(job.schedule)}</Td>
+                    <Td>
+                      <ScheduleText schedule={job.schedule} nextRunAt={job.next_run_at} />
+                    </Td>
                     <Td>
                       <When at={job.expected_run_at} />
                     </Td>
@@ -182,26 +186,31 @@ export default async function FailuresPage({
                   </>
                 }
               >
-                {data.job_failures.map((job) => (
-                  <Tr key={job.function}>
-                    <Td>
-                      <CellLink
-                        href={hrefWith(
-                          "/runs/jobs",
-                          {},
-                          { function: job.function, status: "failed", days: range },
-                        )}
-                      >
-                        {words(job.function)}
-                      </CellLink>
-                    </Td>
-                    <Td numeric>{count(job.count)}</Td>
-                    <Td>
-                      <When at={job.last_seen} />
-                    </Td>
-                    <Td muted>{job.last_error ?? "-"}</Td>
-                  </Tr>
-                ))}
+                {data.job_failures.map((job) => {
+                  const scheduledJob = scheduledFailureJob(scheduled?.jobs ?? [], job.function);
+                  return (
+                    <Tr key={job.function}>
+                      <Td>
+                        <CellLink
+                          href={hrefWith(
+                            "/runs/jobs",
+                            {},
+                            scheduledJob
+                              ? { job: jobKey(scheduledJob) }
+                              : { function: job.function, status: "failed", days: range },
+                          )}
+                        >
+                          {words(job.function)}
+                        </CellLink>
+                      </Td>
+                      <Td numeric>{count(job.count)}</Td>
+                      <Td>
+                        <When at={job.last_seen} />
+                      </Td>
+                      <Td muted>{job.last_error ?? "-"}</Td>
+                    </Tr>
+                  );
+                })}
               </Table>
             )}
           </Panel>

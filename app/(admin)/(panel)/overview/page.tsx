@@ -150,11 +150,12 @@ export default async function OverviewPage({
               },
               {
                 label: "AI spend",
-                value: usage ? usd(usage.total_cost_usd) : "Unavailable",
+                value: usage?.peer.state === "ok" ? usd(usage.total_cost_usd) : "Unavailable",
                 href: "/ai-usage",
-                hint: usage
-                  ? `${count(usage.unpriced_calls)} calls without a recorded price`
-                  : "Usage could not be loaded",
+                hint:
+                  usage?.peer.state === "ok"
+                    ? `${count(usage.unpriced_calls)} calls without a recorded price`
+                    : "Usage could not be loaded",
               },
             ]}
           />
@@ -173,7 +174,11 @@ export default async function OverviewPage({
                 kind="paired"
                 points={creditPoints}
                 series={[{ key: "used", label: "Recorded quota units", color: "blue" }]}
-                emptyMessage="No daily Olostep quota usage recorded in this range."
+                emptyMessage={
+                  sourcing
+                    ? "No daily Olostep quota usage recorded in this range."
+                    : "Quota usage is unavailable."
+                }
               />
               <p className="mt-3 text-xs text-ink-faint">
                 The current feed does not separate people from Introlee jobs or report the remaining
@@ -292,7 +297,11 @@ export default async function OverviewPage({
                     ))}
                 </dl>
               ) : (
-                <EmptyState>No freshness readings available.</EmptyState>
+                <EmptyState>
+                  {sourcing
+                    ? "No freshness readings available."
+                    : "Freshness readings could not be loaded."}
+                </EmptyState>
               )}
             </Panel>
           </div>

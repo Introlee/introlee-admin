@@ -6,13 +6,23 @@ import { Panel } from "@/components/ui/Panel";
 import { StatStrip } from "@/components/ui/Stat";
 import { hrefWith } from "@/lib/hrefs";
 
+import { countCoverage, countText } from "./_data";
 import { JobRuns } from "./_JobRuns";
 import { JobStatus } from "./_JobStatus";
-import { scheduleWords } from "./_schedule";
+import { ScheduleText } from "./_ScheduleText";
 import type { JobsSearch, ScheduledJob } from "./_types";
 
-export function JobDetail({ job, search }: { job: ScheduledJob; search: JobsSearch }) {
+export function JobDetail({
+  job,
+  search,
+  checkedAt,
+}: {
+  job: ScheduledJob;
+  search: JobsSearch;
+  checkedAt?: string;
+}) {
   const counts = job.history_available === false ? null : (job.counts_24h ?? null);
+  const coverage = countCoverage([job], checkedAt);
   const recent = job.recent_runs ?? [];
   const finished = recent.filter((run) => run.duration_ms != null);
   const average = finished.length
@@ -33,10 +43,26 @@ export function JobDetail({ job, search }: { job: ScheduledJob; search: JobsSear
             {
               label: "Attempts in 24 hours",
               value: counts
-                ? count(Object.values(counts).reduce((sum, value) => sum + (value ?? 0), 0))
+                ? countText(
+                    Object.values(counts).reduce((sum, value) => sum + (value ?? 0), 0),
+                    coverage.complete,
+                  )
                 : "Unknown",
+              hint: coverage.since ? (
+                <>
+                  Recorded since <When at={coverage.since} />
+                </>
+              ) : (
+                "Recording start is unknown"
+              ),
             },
-            { label: "Failed in 24 hours", value: counts ? count(counts.failed) : "Unknown" },
+            {
+              label: "Failed in 24 hours",
+              value: counts ? countText(counts.failed, coverage.complete) : "Unknown",
+              hint: coverage.complete
+                ? "The full 24-hour window is covered"
+                : "Earlier failures may be missing",
+            },
             {
               label: "Average duration",
               value: millis(average),
@@ -56,7 +82,10 @@ export function JobDetail({ job, search }: { job: ScheduledJob; search: JobsSear
             rows={[
               ["Service", words(job.service.replace("inroad-", ""))],
               ["Queue", job.queue],
-              ["Schedule", scheduleWords(job.schedule)],
+              [
+                "Schedule",
+                <ScheduleText key="schedule" schedule={job.schedule} nextRunAt={job.next_run_at} />,
+              ],
               [
                 "Function",
                 <code key="function" className="break-all font-mono text-xs">
