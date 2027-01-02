@@ -1,6 +1,7 @@
 import { PeerNotice } from "@/app/(admin)/(panel)/_components/Peer";
 import { panelError } from "@/app/(admin)/(panel)/_components/read";
 import { panelGet, requireToken } from "@/app/(admin)/(panel)/_lib/api";
+import { AutoRefresh } from "@/app/(admin)/agent-observability/_components/AutoRefresh";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -24,8 +25,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       const job = data.jobs.find((row) => jobKey(row) === search.job);
       return job ? (
         <>
+          <AutoRefresh seconds={30} />
           <PeerNotice peers={data.peers} />
-          <JobDetail job={job} search={search} />
+          <JobDetail job={job} search={search} checkedAt={data.checked_at} />
         </>
       ) : (
         <>
@@ -35,7 +37,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </>
       );
     }
-    return <ScheduledJobs data={data} search={search} />;
+    return (
+      <>
+        <AutoRefresh seconds={30} />
+        <ScheduledJobs data={data} search={search} />
+      </>
+    );
   } catch (error) {
     return panelError(error, PATH);
   }

@@ -4,7 +4,11 @@ import { z } from "zod";
 
 const schema = z
   .object({
-    INROAD_ADMIN_API_URL: z.string().url(),
+    // Paths are added to this, so a slash at the end would make "//admin".
+    INROAD_ADMIN_API_URL: z
+      .string()
+      .url()
+      .transform((value) => value.replace(/\/+$/, "")),
     INROAD_ADMIN_APP_URL: z.string().url(),
     INROAD_ADMIN_JWT_SECRET: z.string().min(32),
     INROAD_ADMIN_ENV_LABEL: z.enum(["local", "staging", "production"]),

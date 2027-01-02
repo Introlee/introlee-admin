@@ -26,6 +26,7 @@ import {
   OUTCOMES,
   outcomeItems,
   selectedJobs,
+  serviceOutcomes,
 } from "./_data";
 import { JobStatus } from "./_JobStatus";
 import { jobKey, nextJobs } from "./_schedule";
@@ -45,7 +46,7 @@ const STATES = [
 
 export function ScheduledJobs({ data, search }: { data: Data; search: JobsSearch }) {
   const jobs = selectedJobs(data.jobs, search.service, search.status);
-  const coverage = countCoverage(jobs);
+  const coverage = countCoverage(jobs, data.checked_at);
   const unavailable = data.peers.some(
     (peer) => (!search.service || peer.service === search.service) && peer.state !== "ok",
   );
@@ -61,9 +62,18 @@ export function ScheduledJobs({ data, search }: { data: Data; search: JobsSearch
   const since = new Date(Date.parse(data.checked_at) - (period - 1) * 86400000)
     .toISOString()
     .slice(0, 10);
-  const historyNote = partial
-    ? "Some job history is unavailable; figures cover reporting jobs only."
-    : "";
+  const historyNote = partial ? (
+    <>
+      The full 24-hour history is not available for every job. Figures cover recorded attempts only;
+      earlier attempts may be missing.
+      {coverage.since ? (
+        <>
+          {" "}
+          Available histories overlap from <When at={coverage.since} />.
+        </>
+      ) : null}
+    </>
+  ) : null;
   const outcomes = outcomeItems(jobs);
   const services = [...new Set(data.jobs.map((job) => job.service))].sort();
   return (
@@ -141,7 +151,7 @@ export function ScheduledJobs({ data, search }: { data: Data; search: JobsSearch
               label: "Failed in 24 hours",
               value: countText(coverage.failed, coverage.complete && !unavailable),
               hint: partial
-                ? "Some job history is unavailable"
+                ? "Partial 24-hour history; earlier failures may be missing"
                 : "Failed attempts, rather than distinct jobs",
             },
             {
@@ -187,7 +197,7 @@ export function ScheduledJobs({ data, search }: { data: Data; search: JobsSearch
               unit="attempts"
               emptyMessage={
                 partial
-                  ? "Job outcomes are unavailable."
+                  ? "No attempts recorded in the available history; the full 24 hours are not covered."
                   : "No attempts recorded in the last 24 hours."
               }
             />
@@ -225,16 +235,21 @@ export function ScheduledJobs({ data, search }: { data: Data; search: JobsSearch
               <BarList
                 label="Attempts by service"
                 unit={["attempt", "attempts"]}
-                items={services.map((service) => ({
-                  key: service,
-                  label: words(service.replace("inroad-", "")),
-                  parts: outcomeItems(jobs.filter((job) => job.service === service)),
-                }))}
+                items={serviceOutcomes(jobs, data.checked_at).map(
+                  ({ service, coverage, parts }) => ({
+                    key: service,
+                    label: words(service.replace("inroad-", "")),
+                    parts,
+                    detail: coverage.complete
+                      ? undefined
+                      : `${coverage.reporting} of ${coverage.total} jobs have history; the full 24-hour total is unknown.`,
+                  }),
+                )}
               />
             ) : (
               <EmptyState>
                 {partial
-                  ? "Job history is unavailable."
+                  ? "No attempts recorded in the available history; the full 24 hours are not covered."
                   : "No attempts recorded in the last 24 hours."}
               </EmptyState>
             )}
@@ -242,7 +257,7 @@ export function ScheduledJobs({ data, search }: { data: Data; search: JobsSearch
           <Panel
             flush
             title="Coming up"
-            description="The next ten reported starts, earliest first."
+            description="The next ten scheduled starts, earliest first. A reported schedule can be known before its run history."
           >
             {next.length ? (
               <ComingUp jobs={next} search={search} />
@@ -293,6 +308,7 @@ function ComingUp({ jobs, search }: { jobs: ScheduledJob[]; search: JobsSearch }
           <Th>Job</Th>
           <Th>Service</Th>
           <Th>Next start</Th>
+          <Th>Status</Th>
         </>
       }
     >
@@ -304,6 +320,9 @@ function ComingUp({ jobs, search }: { jobs: ScheduledJob[]; search: JobsSearch }
           <Td muted>{words(job.service.replace("inroad-", ""))}</Td>
           <Td>
             <When at={job.next_run_at} />
+          </Td>
+          <Td>
+            <JobStatus status={job.status} />
           </Td>
         </Tr>
       ))}

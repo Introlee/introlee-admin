@@ -4,7 +4,8 @@ import { CellStack, RowLink, Table, Td, Th, Tr } from "@/components/ui/Table";
 import { hrefWith } from "@/lib/hrefs";
 
 import { JobStatus } from "./_JobStatus";
-import { jobKey, scheduleWords } from "./_schedule";
+import { jobKey } from "./_schedule";
+import { ScheduleText } from "./_ScheduleText";
 import type { JobsSearch, ScheduledJob } from "./_types";
 
 export function ScheduledTable({ jobs, search }: { jobs: ScheduledJob[]; search: JobsSearch }) {
@@ -38,7 +39,7 @@ export function ScheduledTable({ jobs, search }: { jobs: ScheduledJob[]; search:
           </Td>
           <Td muted>{words(job.service.replace("inroad-", ""))}</Td>
           <Td className="max-w-64">
-            <span className="block text-xs">{scheduleWords(job.schedule)}</span>
+            <ScheduleText schedule={job.schedule} nextRunAt={job.next_run_at} />
           </Td>
           <Td>
             <When at={job.last_run?.started_at} />
